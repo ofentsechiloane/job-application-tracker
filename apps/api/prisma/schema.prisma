@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Status {
+  WISHLIST
+  APPLIED
+  PHONE_SCREEN
+  INTERVIEW
+  OFFER
+  REJECTED
+  WITHDRAWN
+}
+
+enum DocumentType {
+  CV
+  COVER_LETTER
+  OTHER
+}
+
+model User {
+  id           String        @id @default(uuid()) @db.Uuid
+  email        String        @unique
+  passwordHash String
+  role         Role          @default(USER)
+  createdAt    DateTime      @default(now())
+  applications Application[]
+}
+
+model Application {
+  id        String          @id @default(uuid()) @db.Uuid
+  userId    String          @db.Uuid
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company   String
+  position  String
+  status    Status          @default(WISHLIST)
+  jobUrl    String?
+  location  String?
+  salary    Int?
+  notes     String?
+  appliedAt DateTime?       @db.Date
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  history   StatusHistory[]
+  reminders Reminder[]
+  documents Document[]
+  contacts  Contact[]
+
+  @@index([userId, status])
+}
+
+model StatusHistory {
+  id            String      @id @default(uuid()) @db.Uuid
+  applicationId String      @db.Uuid
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  fromStatus    Status?
+  toStatus      Status
+  changedAt     DateTime    @default(now())
+
+  @@index([applicationId, changedAt])
+}
+
+model Reminder {
+  id            String      @id @default(uuid()) @db.Uuid
+  applicationId String      @db.Uuid
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  dueAt         DateTime
+  message       String
+  sentAt        DateTime?
+
+  @@index([applicationId])
+}
+
+model Document {
+  id            String       @id @default(uuid()) @db.Uuid
+  applicationId String       @db.Uuid
+  application   Application  @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  type          DocumentType
+  fileName      String
+  storageKey    String       @unique
+  version       Int
+  createdAt     DateTime     @default(now())
+
+  @@unique([applicationId, type, version])
+}
+
+model Contact {
+  id            String      @id @default(uuid()) @db.Uuid
+  applicationId String      @db.Uuid
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  name          String
+  email         String?
+  role          String?
+
+  @@index([applicationId])
+}
