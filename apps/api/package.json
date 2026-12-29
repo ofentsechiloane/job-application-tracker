@@ -5,7 +5,8 @@
   "scripts": {
     "db:migrate": "dotenv -e ../../.env -- prisma migrate dev",
     "db:seed": "dotenv -e ../../.env -- tsx prisma/seed.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "dev": "dotenv -e ../../.env -- tsx watch src/server.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
