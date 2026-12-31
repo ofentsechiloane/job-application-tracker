@@ -4,7 +4,7 @@ import jwt from "jsonwebtoken";
 import { env } from "../../config/env.js";
 import { prisma } from "../../lib/prisma.js";
 import { HttpError } from "../../middleware/errorHandler.js";
-import type { RegisterInput } from "./auth.schemas.js";
+import type { LoginInput, RegisterInput } from "./auth.schemas.js";
 
 export function issueTokens(user: User) {
   return {
@@ -19,5 +19,13 @@ export async function register({ email, password }: RegisterInput) {
 
   const passwordHash = await bcrypt.hash(password, 12);
   const user = await prisma.user.create({ data: { email, passwordHash } });
+  return issueTokens(user);
+}
+
+export async function login({ email, password }: LoginInput) {
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+    throw new HttpError(401, "Invalid email or password");
+  }
   return issueTokens(user);
 }
