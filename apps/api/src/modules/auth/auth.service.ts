@@ -29,3 +29,17 @@ export async function login({ email, password }: LoginInput) {
   }
   return issueTokens(user);
 }
+
+export async function refresh(refreshToken: string) {
+  let userId: string;
+  try {
+    const payload = jwt.verify(refreshToken, env.JWT_REFRESH_SECRET) as jwt.JwtPayload;
+    userId = payload.sub!;
+  } catch {
+    throw new HttpError(401, "Invalid refresh token");
+  }
+
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) throw new HttpError(401, "Invalid refresh token");
+  return issueTokens(user);
+}
